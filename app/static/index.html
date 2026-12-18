@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>地学开放数据中英检索系统</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #162235;
+      --muted: #5b6b82;
+      --primary: #14539a;
+      --primary-soft: #e8f1fb;
+      --accent: #0f766e;
+      --warn-bg: #fff7ed;
+      --warn-text: #9a3412;
+      --border: #dde5f0;
+      --shadow: 0 4px 18px rgba(15, 35, 66, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, #0d2b4e 0%, #14539a 100%);
+      color: #fff;
+      padding: 24px 20px 28px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    header p {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .search-panel {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-top: -18px;
+      border: 1px solid var(--border);
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    select, button {
+      padding: 10px 14px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+      padding: 10px 22px;
+    }
+    button.primary:hover { background: #0f437e; }
+    .presets {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .chip {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #c7dcf5;
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip:hover { background: #d5e7fa; }
+    .meta-bar {
+      margin: 14px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .expansion-box {
+      background: #f0f6ff;
+      border: 1px solid #cfe2ff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 35, 66, 0.03);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f294a;
+      margin: 0 0 6px;
+    }
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #eef2f7;
+      color: #334155;
+    }
+    .badge.topic { background: #e0f2fe; color: #0369a1; }
+    .badge.match { background: #dcfce7; color: #166534; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .desc {
+      font-size: 14px;
+      color: #334155;
+      margin: 8px 0;
+    }
+    .kw-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .kw {
+      font-size: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 7px;
+      color: #475569;
+    }
+    .card-foot {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .card-foot a { color: var(--primary); text-decoration: none; }
+    .card-foot a:hover { text-decoration: underline; }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .compare-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .compare-col h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary-soft);
+      display: flex;
+      justify-content: space-between;
+    }
+    .mini-card {
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .mini-card:last-child { border-bottom: none; }
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pager button {
+      padding: 6px 14px;
+      font-size: 13px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+    }
+    .pager button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .eval-banner {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>地学开放数据目录中英检索系统</h1>
+      <p>基于 20,000 条国际地学开放数据目录 · 支持中文术语/缩写/地名扩展（FTS5 BM25）与多语言语义检索（Multilingual-E5-Small）</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="search-panel">
+      <div class="search-row">
+        <input id="q" class="search-input" type="text" placeholder="输入中文或英文查询，如：西藏、海表温度、青藏高原积雪、土壤水分、SST..." value="西藏" />
+        <select id="mode">
+          <option value="hybrid">混合检索 (词项+语义 RRF)</option>
+          <option value="glossary_fts">词项+术语表 (FTS5 BM25)</option>
+          <option value="semantic">多语言语义检索 (E5-small)</option>
+          <option value="naive">课程朴素基线 (逐词 LIKE)</option>
+          <option value="compare">四模式同屏对比</option>
+        </select>
+        <select id="topic">
+          <option value="">全部学科</option>
+          <option value="satellite_remote_sensing">卫星遥感</option>
+          <option value="cryosphere">冰冻圈</option>
+          <option value="solid_earth_geology">固体地球地质</option>
+          <option value="ocean_marine">海洋</option>
+          <option value="biosphere_ecology">生物圈生态</option>
+          <option value="climate_weather">气候天气</option>
+          <option value="human_dimensions">人文</option>
+          <option value="water_hydrology">水文</option>
+          <option value="soil_land">土壤土地</option>
+          <option value="paleoclimate">古气候</option>
+        </select>
+        <button class="primary" onclick="doSearch()">检索</button>
+      </div>
+      <div class="presets">
+        <span>试试：</span>
+        <span class="chip" onclick="quickSearch('西藏')">西藏</span>
+        <span class="chip" onclick="quickSearch('海表温度')">海表温度 (SST)</span>
+        <span class="chip" onclick="quickSearch('土壤水分')">土壤水分</span>
+        <span class="chip" onclick="quickSearch('青藏高原积雪')">青藏高原积雪</span>
+        <span class="chip" onclick="quickSearch('归一化植被指数')">归一化植被指数 (NDVI)</span>
+        <span class="chip" onclick="quickSearch('北极海冰')">北极海冰</span>
+        <span class="chip" onclick="quickSearch('城市热岛效应与地表温度')">城市热岛效应与地表温度</span>
+        <span class="chip" onclick="quickSearch('海洋酸化')">海洋酸化</span>
+      </div>
+    </section>
+
+    <div id="evalBox" class="eval-banner" style="display:none;"></div>
+    <div id="metaBar" class="meta-bar"></div>
+    <div id="expansionBox" class="expansion-box" style="display:none;"></div>
+    <div id="results"></div>
+  </main>
+
+  <script>
+    const MODE_NAMES = {
+      naive: "课程朴素基线 (LIKE)",
+      glossary_fts: "术语扩展 + FTS5 BM25",
+      semantic: "多语言语义 (E5-small)",
+      hybrid: "混合检索 (RRF)"
+    };
+    const COMPARE_PAGE_SIZE = 6;
+    let compareDataCache = null;
+    let comparePage = 1;
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function quickSearch(text) {
+      document.getElementById("q").value = text;
+      doSearch();
+    }
+
+    document.getElementById("q").addEventListener("keydown", e => {
+      if (e.key === "Enter") doSearch();
+    });
+
+    function buildLinks(r) {
+      const cleanDoi = (r.doi || "").trim().replace(/^doi:\s*/i, "");
+      const doiLink = cleanDoi ? (cleanDoi.startsWith("http") ? cleanDoi : `https://doi.org/${cleanDoi}`) : "";
+      const distLink = (r.distributions && r.distributions[0] && r.distributions[0].url) ? r.distributions[0].url : "";
+      const sourceLink = (r.source_url || "").trim();
+      const primaryLink = doiLink || distLink || sourceLink;
+      return { doiLink, distLink, sourceLink, primaryLink };
+    }
+
+    async function loadEvalSummary() {
+      try {
+        const resp = await fetch("/api/eval_summary");
+        const data = await resp.json();
+        if (!data.available) return;
+        const box = document.getElementById("evalBox");
+        let rows = "";
+        for (const [m, metrics] of Object.entries(data.summary)) {
+          rows += `<tr>
+            <td><strong>${escapeHtml(MODE_NAMES[m] || m)}</strong></td>
+            <td>${(metrics["Recall@10"] * 100).toFixed(1)}%</td>
+            <td>${metrics["nDCG@10"].toFixed(4)}</td>
+            <td>${metrics["MRR"].toFixed(4)}</td>
+            <td>${(metrics["Hit@10"] * 100).toFixed(1)}%</td>
+            <td>${metrics["avg_ms"].toFixed(1)} ms</td>
+          </tr>`;
+        }
+        box.innerHTML = `
+          <details>
+            <summary style="cursor:pointer;font-weight:600;color:#14539a;">查看固定评测集（36 个中文查询）基线对比结果</summary>
+            <table>
+              <thead><tr><th>方法</th><th>Recall@10</th><th>nDCG@10</th><th>MRR</th><th>Hit@10</th><th>平均耗时</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </details>`;
+        box.style.display = "block";
+      } catch (e) {}
+    }
+
+    function changeComparePage(delta) {
+      if (!compareDataCache) return;
+      const maxLen = Math.max(
+        1,
+        ...["naive", "glossary_fts", "semantic", "hybrid"].map(m => ((compareDataCache.modes[m] || {}).results || []).length)
+      );
+      const totalPages = Math.max(1, Math.ceil(maxLen / COMPARE_PAGE_SIZE));
+      comparePage = Math.min(totalPages, Math.max(1, comparePage + delta));
+      renderComparePage();
+    }
+
+    function renderComparePage() {
+      const data = compareDataCache;
+      if (!data) return;
+      const resultsDiv = document.getElementById("results");
+      const metaBar = document.getElementById("metaBar");
+      const maxLen = Math.max(
+        0,
+        ...["naive", "glossary_fts", "semantic", "hybrid"].map(m => ((data.modes[m] || {}).results || []).length)
+      );
+      const totalPages = Math.max(1, Math.ceil(maxLen / COMPARE_PAGE_SIZE));
+      const start = (comparePage - 1) * COMPARE_PAGE_SIZE;
+      const end = start + COMPARE_PAGE_SIZE;
+
+      metaBar.innerHTML = `<span>四模式同屏对比：<strong>${escapeHtml(data.query)}</strong>（每页 ${COMPARE_PAGE_SIZE} 条，第 ${comparePage} / ${totalPages} 页）</span>`;
+      let html = `<div class="compare-grid">`;
+      for (const m of ["naive", "glossary_fts", "semantic", "hybrid"]) {
+        const item = data.modes[m] || {};
+        const fullList = item.results || [];
+        const pageList = fullList.slice(start, end);
+        html += `<div class="compare-col">
+          <h3><span>${escapeHtml(MODE_NAMES[m])}</span><span style="color:#64748b;font-weight:400">${fullList.length} 条 · ${item.elapsed_ms ?? "-"} ms</span></h3>`;
+        if (item.error) {
+          html += `<div style="color:#b91c1c;font-size:13px;">${escapeHtml(item.error)}</div>`;
+        } else if (fullList.length === 0) {
+          html += `<div style="color:#94a3b8;font-size:13px;">0 条命中</div>`;
+        } else if (pageList.length === 0) {
+          html += `<div style="color:#94a3b8;font-size:13px;">本页无更多结果（共 ${fullList.length} 条）</div>`;
+        } else {
+          pageList.forEach((r, idx) => {
+            const globalRank = start + idx + 1;
+            const links = buildLinks(r);
+            const titleHtml = links.primaryLink
+              ? `<a href="${escapeHtml(links.primaryLink)}" target="_blank" rel="noopener noreferrer" style="color:#0f294a;text-decoration:none;">${escapeHtml(r.title)}</a>`
+              : escapeHtml(r.title);
+            const linkTags = [];
+            if (links.doiLink) linkTags.push(`<a href="${escapeHtml(links.doiLink)}" target="_blank" rel="noopener noreferrer">DOI</a>`);
+            if (links.distLink) linkTags.push(`<a href="${escapeHtml(links.distLink)}" target="_blank" rel="noopener noreferrer">数据文件</a>`);
+            if (!links.doiLink && !links.distLink && links.sourceLink) linkTags.push(`<a href="${escapeHtml(links.sourceLink)}" target="_blank" rel="noopener noreferrer">数据源</a>`);
+            html += `<div class="mini-card">
+              <div><strong>${globalRank}.</strong> ${titleHtml}</div>
+              <div style="color:#64748b;font-size:12px;margin-top:2px;">
+                [${escapeHtml(r.data_type)}] · ${escapeHtml(r.source_adapter)} · 分数 ${r.score} ${linkTags.length ? "· " + linkTags.join(" / ") : ""}
+              </div>
+            </div>`;
+          });
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+      if (totalPages > 1) {
+        html += `<div class="pager">
+          <button onclick="changeComparePage(-1)" ${comparePage <= 1 ? "disabled" : ""}>上一页</button>
+          <span>第 <strong>${comparePage}</strong> / ${totalPages} 页</span>
+          <button onclick="changeComparePage(1)" ${comparePage >= totalPages ? "disabled" : ""}>下一页</button>
+        </div>`;
+      }
+      resultsDiv.innerHTML = html;
+    }
+
+    async function doSearch() {
+      const q = document.getElementById("q").value.trim();
+      const mode = document.getElementById("mode").value;
+      const topic = document.getElementById("topic").value;
+      if (!q) return;
+
+      const resultsDiv = document.getElementById("results");
+      const metaBar = document.getElementById("metaBar");
+      const expBox = document.getElementById("expansionBox");
+      expBox.style.display = "none";
+      resultsDiv.innerHTML = "<p style='color:#64748b'>正在检索...</p>";
+
+      if (mode === "compare") {
+        const resp = await fetch(`/api/compare?q=${encodeURIComponent(q)}&limit=20&data_type=${encodeURIComponent(topic)}`);
+        compareDataCache = await resp.json();
+        comparePage = 1;
+        renderComparePage();
+        return;
+      }
+
+      const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}&mode=${encodeURIComponent(mode)}&limit=20&data_type=${encodeURIComponent(topic)}`);
+      if (!resp.ok) {
+        resultsDiv.innerHTML = `<div class="result-card">检索请求失败（HTTP ${resp.status}），请检查服务日志或索引状态。</div>`;
+        return;
+      }
+      const data = await resp.json();
+      const list = data.results || [];
+      const displayMode = data.actual_mode || mode;
+      const noticeHtml = data.notice ? `<span style="color:#b45309;font-weight:600;">${escapeHtml(data.notice)}</span>` : `<span>注：时间终点(temporal_end)部分记录为采集时间；未声明许可不代表可自由商用</span>`;
+
+      metaBar.innerHTML = `
+        <span>模式：<strong>${escapeHtml(MODE_NAMES[displayMode] || displayMode)}</strong> · 返回 <strong>${list.length}</strong> 条 · 耗时 <strong>${data.elapsed_ms} ms</strong></span>
+        ${noticeHtml}
+      `;
+
+      if (data.expansion && data.expansion.matched_terms && data.expansion.matched_terms.length > 0) {
+        const parts = data.expansion.matched_terms.map(
+          t => `<strong>${escapeHtml(t.zh)}</strong> → ${t.en.map(e => `<code>${escapeHtml(e)}</code>`).join(", ")}`
+        );
+        expBox.innerHTML = `术语/地名解析与扩展：${parts.join(" &nbsp;|&nbsp; ")}`;
+        expBox.style.display = "block";
+      }
+
+      if (list.length === 0) {
+        resultsDiv.innerHTML = `<div class="result-card">未找到匹配数据集。提示：课程朴素基线无法直接匹配中文术语，请尝试切换到「混合检索」或「多语言语义检索」。</div>`;
+        return;
+      }
+
+      resultsDiv.innerHTML = list.map((r, idx) => {
+        const kws = (r.keywords || []).slice(0, 8).map(k => `<span class="kw">${escapeHtml(k)}</span>`).join("");
+        const links = buildLinks(r);
+        const licenseStr = r.license ? escapeHtml(r.license) : "未声明（需核实）";
+        const timeStr = r.temporal_start ? `${escapeHtml(r.temporal_start.slice(0, 10))} ~ ${r.temporal_end ? escapeHtml(r.temporal_end.slice(0, 10)) : "未知"}` : "未提供";
+        const warnings = [];
+        if (r.duplicate_title_count > 1) warnings.push(`可能重复（同标题共 ${r.duplicate_title_count} 条）`);
+        if (r.is_truncated_desc) warnings.push("摘要在原库可能被截断于1000字符");
+        if (r.bbox_status && ["inverted", "out_of_bounds", "invalid_format"].includes(r.bbox_status)) warnings.push("原空间范围存在异常");
+
+        const titleHtml = links.primaryLink
+          ? `<a href="${escapeHtml(links.primaryLink)}" target="_blank" rel="noopener noreferrer" style="color:#0f294a;text-decoration:none;">${idx + 1}. ${escapeHtml(r.title)}</a>`
+          : `${idx + 1}. ${escapeHtml(r.title)}`;
+
+        return `
+          <div class="result-card">
+            <div class="card-top">
+              <h3 class="card-title">${titleHtml}</h3>
+              <span class="badge match">${escapeHtml(r.match_type || mode)} · ${r.score}</span>
+            </div>
+            <div class="badges">
+              <span class="badge topic">${escapeHtml(r.data_type)}</span>
+              <span class="badge">数据源: ${escapeHtml(r.source_adapter)}</span>
+              <span class="badge">可达性: ${escapeHtml(r.accessibility || "未验证")}</span>
+              ${links.doiLink ? `<a class="badge" href="${escapeHtml(links.doiLink)}" target="_blank" rel="noopener noreferrer" style="background:#e8f1fb;color:#14539a;text-decoration:none;font-weight:600;">DOI: ${escapeHtml((r.doi || "").trim().replace(/^doi:\s*/i, ""))}</a>` : ""}
+              ${warnings.map(w => `<span class="badge warn">${escapeHtml(w)}</span>`).join("")}
+            </div>
+            <div class="desc">${escapeHtml(r.description || "（该记录无摘要描述）")}</div>
+            ${kws ? `<div class="kw-list">${kws}</div>` : ""}
+            <div class="card-foot">
+              <span>许可: ${licenseStr}</span>
+              <span>时间字段: ${timeStr}</span>
+              <span>最近检查: ${r.last_checked_at ? escapeHtml(r.last_checked_at.slice(0, 10)) : "未知"}</span>
+              ${links.distLink ? `<a href="${escapeHtml(links.distLink)}" target="_blank" rel="noopener noreferrer">分发/下载链接</a>` : ""}
+              ${links.sourceLink ? `<a href="${escapeHtml(links.sourceLink)}" target="_blank" rel="noopener noreferrer">数据源主页</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    loadEvalSummary();
+    doSearch();
+  </script>
+</body>
+</html>
